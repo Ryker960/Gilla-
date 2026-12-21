@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GILLA VR</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090d16;color:white;font-family:Arial,sans-serif;touch-action:none}
+#hud{position:fixed;top:12px;left:12px;z-index:5;background:#07111dcc;border:1px solid #54e8ff66;border-radius:12px;padding:10px 13px;font-size:13px;max-width:65vw}
+#hint{opacity:.8;margin-top:5px;font-size:11px}
+#cross{position:fixed;left:50%;top:50%;width:8px;height:8px;border:1px solid #fff;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+#touch{position:fixed;bottom:18px;left:18px;z-index:6;display:flex;gap:8px}
+#touch button,#actions button{background:#12283bdb;color:#fff;border:1px solid #56dfff;border-radius:12px;padding:12px;font-weight:bold}
+#actions{position:fixed;right:15px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:6}
+#start{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(ellipse,#17304c,#050810 70%)}
+.panel{width:min(88vw,420px);padding:24px;border:1px solid #55e5ff88;border-radius:20px;background:#081321ed;text-align:center;box-shadow:0 0 40px #00bfff22}
+.panel h1{letter-spacing:5px;color:#66eaff;font-size:36px;margin:0 0 8px}
+.panel p{color:#c4d8e5;line-height:1.45}
+.panel button{background:#16a7c9;color:#00121a;border:0;border-radius:12px;padding:14px 24px;font-size:16px;font-weight:bold;margin:5px}
+#zone{color:#72edff;font-weight:bold}
+@media(min-width:800px){#touch{opacity:.5}}
+</style>
+</head>
+<body>
+<div id="hud"><b>GILLA VR</b> · <span id="zone">GILLA LOBBY</span><div id="hint">WASD / left stick to move · Mouse / right stick to look · Walk into glowing portals</div></div>
+<div id="cross"></div>
+<div id="touch"><button id="forward">▲</button><button id="left">◀</button><button id="back">▼</button><button id="right">▶</button></div>
+<div id="actions"><button id="jump">JUMP</button><button id="home">LOBBY</button></div>
+<div id="start"><div class="panel"><h1>GILLA VR</h1><p>Explore five original worlds built from lightweight 3D geometry. Made for mobile and Meta Quest Browser.</p><button id="play">ENTER GAME</button><p style="font-size:11px">VR mode appears when supported by your browser and headset.</p></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {VRButton} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/webxr/VRButton.js';
+import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x09111e);scene.fog=new THREE.Fog(0x09111e,24,75);
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.08,160);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(innerWidth,innerHeight);renderer.xr.enabled=true;renderer.shadowMap.enabled=false;document.body.appendChild(renderer.domElement);
+document.body.appendChild(VRButton.createButton(renderer));
+scene.add(new THREE.HemisphereLight(0xbceaff,0x182030,2.0));
+const sun=new THREE.DirectionalLight(0xffffff,1.1);sun.position.set(8,18,6);scene.add(sun);
+const rig=new THREE.Group();scene.add(rig);rig.add(camera);camera.position.set(0,1.65,0);
+const mat=(c,rough=1,em=0)=>new THREE.MeshStandardMaterial({color:c,roughness:rough,emissive:c,emissiveIntensity:em});
+function box(parent,x,y,z,w,h,d,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);parent.add(o);return o}
+function sphere(parent,x,y,z,r,m){const o=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),m);o.position.set(x,y,z);parent.add(o);return o}
+function cylinder(parent,x,y,z,r1,r2,h,m){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,12),m);o.position.set(x,y,z);parent.add(o);return o}
+const worlds={};let current='lobby';const portals=[];
+function floor(g,size=34,color=0x263344){box(g,0,-.25,0,size,.5,size,mat(color))}
+function portal(g,x,z,label,color,target){const ring=new THREE.Mesh(new THREE.TorusGeometry(1.35,.13,8,28),mat(color,.5,.8));ring.position.set(x,1.55,z);g.add(ring);const inner=new THREE.Mesh(new THREE.CircleGeometry(1.18,24),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.23,side:THREE.DoubleSide}));inner.position.set(x,1.55,z);g.add(inner);const post=box(g,x,1.55,z-.1,2.8,3.2,.12,mat(0x15283b));post.position.z=z-.16;g.add(post);ring.renderOrder=2;inner.renderOrder=1;const labelMesh=box(g,x,3.35,z,.08,.08,.08,mat(color,1,1));portals.push({x,z,target,world:g});}
+function makeLobby(){const g=new THREE.Group();floor(g,38,0x283447);for(let i=0;i<12;i++){const a=i*Math.PI/6;const x=Math.cos(a)*13,z=Math.sin(a)*13; cylinder(g,x,2,z,.18,.18,4,mat(0x324b65));sphere(g,x,4.1,z,.5,mat(0x1bc8ed,.5,.6))}
+box(g,0,1.5,-8,9,3,.35,mat(0x142c42));box(g,0,3.15,-8,9,.15,.5,mat(0x23bde0,.5,.5));
+portal(g,-9,-1,'CRYSTAL CAVES',0x36eaff,'caves');portal(g,-3,-12,'BACKROOMS',0xffd34e,'backrooms');portal(g,4,-12,'SKY ISLANDS',0x9d7bff,'sky');portal(g,10,-1,'STAFF ROOM',0x63ff9d,'staff');
+box(g,0,.6,5,5,1,2,mat(0x16283a));return g}
+function makeCaves(){const g=new THREE.Group();floor(g,42,0x142433);for(let i=0;i<22;i++){let x=(Math.random()-.5)*32,z=(Math.random()-.5)*32;if(Math.abs(x)<4&&Math.abs(z)<5)continue;let h=2+Math.random()*4;const rock=cylinder(g,x,h/2-.1,z,.5+Math.random(),.8+Math.random(),h,mat(0x263b50));rock.rotation.z=(Math.random()-.5)*.3;sphere(g,x,h+.2,z,.35,mat(0x28cfff,.3,1.5));}for(let i=0;i<6;i++){let x=(i-2.5)*3;const c=sphere(g,x,.6,-7, .65,mat(0x26e7ff,.2,2));c.userData.crystal=true;}portal(g,0,15,'RETURN',0x36eaff,'lobby');return g}
+function makeBackrooms(){const g=new THREE.Group();floor(g,44,0x9b8950);const wall=mat(0xc7b66d),trim=mat(0x5b4a2b);for(let z=-18;z<=18;z+=8){box(g,-8,2,z, .35,4,8,wall);box(g,8,2,z,.35,4,8,wall)}for(let x=-12;x<=12;x+=8){box(g,x,2,-18,8,4,.35,wall);box(g,x,2,18,8,4,.35,wall)}for(let x=-10;x<=10;x+=5)for(let z=-13;z<=13;z+=6){box(g,x,3.95,z,1.1,.12,.12,trim);const l=new THREE.PointLight(0xffdf80,1.2,7);l.position.set(x,3.7,z);g.add(l)}portal(g,0,16,'RETURN',0xffd34e,'lobby');return g}
+function makeSky(){const g=new THREE.Group();g.background=null;floor(g,80,0x17233c);for(let i=0;i<10;i++){let x=(i%5-2)*6,z=Math.floor(i/5)*12-5;const p=box(g,x,1.5,z,4,1,4,mat(0x5746a5));p.rotation.y=.2;sphere(g,x,2.3,z,.3,mat(0x8c7aff,.4,1))}portal(g,0,17,'RETURN',0x9d7bff,'lobby');return g}
+function makeStaff(){const g=new THREE.Group();floor(g,24,0x182c2c);for(let x=-9;x<=9;x+=6){box(g,x,2,-8,.4,4,8,mat(0x24534a));box(g,x,2,8,.4,4,8,mat(0x24534a))}box(g,0,1,-5,4,2,1,mat(0x274f42));portal(g,0,9,'RETURN',0x63ff9d,'lobby');return g}
+worlds.lobby=makeLobby();worlds.caves=makeCaves();worlds.backrooms=makeBackrooms();worlds.sky=makeSky();worlds.staff=makeStaff();Object.values(worlds).forEach(w=>scene.add(w));
+function switchWorld(name){current=name;Object.entries(worlds).forEach(([k,v])=>v.visible=k===name);rig.position.set(0,0,0);rig.rotation.y=0;document.getElementById('zone').textContent=({lobby:'GILLA LOBBY',caves:'CRYSTAL CAVES',backrooms:'BACKROOMS',sky:'SKY ISLANDS',staff:'STAFF ROOM'})[name];}
+switchWorld('lobby');
+const loader=new GLTFLoader();loader.load('./gilla_player_model_mouth_rig.glb',gl=>{const model=gl.scene;model.scale.setScalar(.65);model.position.set(0,-1.45,-2.2);worlds.lobby.add(model);},undefined,()=>console.log('Player model preview unavailable; using built-in controller hands.'));
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+let yaw=0,pitch=0,vy=0,ground=true;renderer.domElement.addEventListener('click',()=>renderer.domElement.requestPointerLock?.());addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.002;pitch=Math.max(-1.2,Math.min(1.2,pitch-e.movementY*.002));}});
+let touch={};function bind(id,key){const b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();touch[key]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>touch[key]=false));}bind('forward','w');bind('back','s');bind('left','a');bind('right','d');
+document.getElementById('jump').onclick=()=>{if(ground){vy=6;ground=false}};
+document.getElementById('home').onclick=()=>switchWorld('lobby');
+document.getElementById('play').onclick=()=>document.getElementById('start').style.display='none';
+let last=performance.now();function animate(now){const dt=Math.min((now-last)/1000,.04);last=now;const xr=renderer.xr.isPresenting;
+if(!xr){let f=(keys.w||touch.w?1:0)-(keys.s||touch.s?1:0),s=(keys.d||touch.d?1:0)-(keys.a||touch.a?1:0);const dir=new THREE.Vector3(s,0,-f);if(dir.lengthSq()>0){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);rig.position.addScaledVector(dir,6*dt)}rig.rotation.y=yaw;camera.rotation.x=pitch;vy-=14*dt;rig.position.y+=vy*dt;if(rig.position.y<0){rig.position.y=0;vy=0;ground=true}}
+else{const session=renderer.xr.getSession();if(session){for(const src of session.inputSources){if(src.gamepad&&src.handedness==='left'){const ax=src.gamepad.axes;const x=ax.length>=4?ax[2]:ax[0],z=ax.length>=4?ax[3]:ax[1];if(Math.hypot(x,z)>.18){const d=new THREE.Vector3(x,0,z).applyQuaternion(camera.quaternion);d.y=0;rig.position.addScaledVector(d,5*dt)}}}}}
+const p=camera.getWorldPosition(new THREE.Vector3());for(const q of portals){if(q.world.visible&&Math.hypot(p.x-q.x,p.z-q.z)<1.55&&Math.abs(p.y-1.5)<2){switchWorld(q.target);break}}
+renderer.render(scene,camera);requestAnimationFrame(animate)}
+renderer.setAnimationLoop(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
