@@ -9,9 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 (()=>{
-const $=id=>document.getElementById(id), bar=$('bar');for(let i=0;i<30;i++){const s=document.createElement('span');bar.appendChild(s)}
-// CRT voxel monkey loading centerpiece
-const hc=$('head'),ctx=hc.getContext('2d');function drawHead(t){const w=hc.width=600,h=hc.height=460;ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(300,220+Math.sin(t*.0015)*9);ctx.rotate(Math.sin(t*.0007)*.035);const px=8,cols=66,rows=48;for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){let nx=(x-cols/2)/24,ny=(y-rows/2)/19;let d=nx*nx+ny*ny;if(d>1)continue;let face=Math.pow((nx-.0)/.52,2)+Math.pow((ny-.2)/.43,2)<1;let ear=(nx<-.68&&Math.abs(ny)<.26);let eyeL=((nx+.35)/.16)**2+((ny+.08)/.13)**2<1,eyeR=((nx-.35)/.16)**2+((ny+.08)/.13)**2<1;let muzzle=(nx/.39)**2+((ny-.42)/.24)**2<1;let col='#1e90ff';if(face||ear||muzzle)col='#888888';if(eyeL||eyeR)col='#05070b';if(Math.abs(ny+.36)<.08&&Math.abs(nx)<.55&&Math.random()>.55)col='#fff';if(muzzle&&Math.random()>.72)col='#fff';if(eyeL&&Math.abs(nx+.35)<.035&&Math.abs(ny+.08)<.035)col='#ff1b36';let shimmer=.72+.28*Math.sin(t*.004+x*1.7+y*.8);ctx.globalAlpha=shimmer;ctx.fillStyle=col;ctx.shadowColor=col;ctx.shadowBlur=col==='#05070b'?0:8;ctx.fillRect(x*px+36,y*px+24,px-1,px-1)}ctx.restore()}
+const $=id=>document.getElementById(id);
 // Start directly in gameplay; loading screen removed.
 let scene,camera,renderer,player,monster,flash,clock,moveHeld=false,turn=0,flashOn=false,started=false,audioCtx,osc,gain;const ray=new THREE.Raycaster();
 function mat(color,rough=1){return new THREE.MeshStandardMaterial({color,roughness:rough})}
